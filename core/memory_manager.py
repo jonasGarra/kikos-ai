@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import List, Optional
 
 from core.config import TEXT_EXTENSIONS
+from core.security import SecretRedactor, is_sensitive_path
 
 # Un nombre de carpeta válido: sin barras, sin empezar por punto/guion bajo
 _SEGMENT = re.compile(r"^[^\W_][\w .\-]{0,63}$", re.UNICODE)
@@ -126,27 +127,41 @@ class MemoryManager:
     def _collect_files(self, directory: Path, recursive: bool, budget: int):
         """Devuelve ([(ruta relativa, texto)], archivos_leidos, recortado)."""
         found, count, truncated = [], 0, False
+        base_resolved = directory.resolve()
         if recursive:
-            walker = os.walk(directory)
+            walker = os.walk(directory, followlinks=False)
         else:
-            walker = [(str(directory), [], [f.name for f in directory.iterdir() if f.is_file()])]
+            walker = [(str(directory), [], [f.name for f in directory.iterdir() if f.is_file() and not f.is_symlink()])]
         for root, dirs, files in walker:
-            dirs[:] = sorted(d for d in dirs if self._visible(d))
+            dirs[:] = sorted(
+                d for d in dirs
+                if self._visible(d) and not (Path(root) / d).is_symlink()
+            )
             for name in sorted(files):
                 if name.startswith(".") or os.path.splitext(name)[1].lower() not in self.allowed_ext:
                     continue
                 path = Path(root) / name
+                if path.is_symlink():
+                    continue
                 try:
-                    if path.stat().st_size > self.max_file_bytes:
+                    resolved = path.resolve()
+                    resolved.relative_to(base_resolved)
+                except (ValueError, OSError):
+                    continue
+                if is_sensitive_path(path) or is_sensitive_path(resolved):
+                    continue
+                try:
+                    if resolved.stat().st_size > self.max_file_bytes:
                         continue
-                    text = path.read_text(encoding="utf-8").strip()
+                    text = resolved.read_text(encoding="utf-8").strip()
                 except (OSError, UnicodeDecodeError):
                     continue
+                text, _redacted = SecretRedactor.redact(text)
                 if budget - len(text) < 0:
                     truncated = True
                     continue
                 budget -= len(text)
-                found.append((path.relative_to(directory).as_posix(), text))
+                found.append((resolved.relative_to(base_resolved).as_posix(), text))
                 count += 1
         return found, count, truncated, budget
 

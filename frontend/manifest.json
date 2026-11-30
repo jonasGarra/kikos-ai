@@ -1,0 +1,17 @@
+{
+  "name": "Kikos AI — Self-Hosted Orchestrator",
+  "short_name": "Kikos AI",
+  "description": "Orquestador de IA ligero con modelos gratuitos automáticos y agente local seguro.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#130f11",
+  "theme_color": "#8c2139",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

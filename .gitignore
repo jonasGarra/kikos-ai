@@ -1,9 +1,14 @@
 .venv/
 .env
+.env.*
+!.env.example
 data/
 logs/
 core/memory/workspaces/
 *.db
+*.db-wal
+*.db-shm
 __pycache__/
 *.pyc
+.pytest_cache/
 .DS_Store

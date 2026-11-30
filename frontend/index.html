@@ -1,25 +1,53 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Kikos AI</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%237b1e32'/%3E%3Cpath d='M16 7l2.2 6.8L25 16l-6.8 2.2L16 25l-2.2-6.8L7 16l6.8-2.2z' fill='white'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="styles.css">
+  <meta name="theme-color" content="#8c2139">
+  <title>Kikos AI — Self-Hosted Orchestrator</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
 
-  <div class="app" id="app">
+  <!-- ============ PANTALLA DE LOGIN / SETUP INICIAL ============ -->
+  <div class="auth-overlay" id="authOverlay" hidden>
+    <form class="auth-card" id="authForm" autocomplete="on">
+      <div class="auth-brand">
+        <img class="logo-img logo-lg" src="/icon.svg" alt="Kikos AI">
+        <div>
+          <h1>Kikos <span class="marca-ai">AI</span></h1>
+          <p class="auth-sub" id="authSubtitle">Inicia sesión para continuar</p>
+        </div>
+      </div>
 
-    <!-- Fondo oscuro que aparece detrás de la barra lateral en el móvil -->
+      <div class="auth-field">
+        <label for="authUser">Usuario</label>
+        <input type="text" id="authUser" name="username" required minlength="3" maxlength="40" autocomplete="username" placeholder="jonas">
+      </div>
+
+      <div class="auth-field">
+        <label for="authPass">Contraseña</label>
+        <input type="password" id="authPass" name="password" required minlength="8" autocomplete="current-password" placeholder="Mínimo 8 caracteres">
+      </div>
+
+      <p class="modal-error" id="authError" role="alert"></p>
+
+      <button type="submit" class="btn btn-primario auth-submit" id="authSubmit">Entrar</button>
+      <p class="auth-hint" id="authHint"></p>
+    </form>
+  </div>
+
+  <!-- ============ APLICACIÓN PRINCIPAL ============ -->
+  <div class="app" id="app">
     <div class="fondo-oscuro" id="fondoOscuro"></div>
 
     <!-- ============ BARRA LATERAL ============ -->
     <aside class="barra" id="barraLateral" aria-label="Proyectos">
-
       <div class="barra-cabecera">
         <div class="marca">
-          <span class="logo" data-icon="sparkles" data-size="18"></span>
+          <img class="logo-img" src="/icon.svg" alt="Kikos AI">
           <span class="marca-nombre">Kikos <span class="marca-ai">AI</span></span>
         </div>
         <div class="barra-botones">
@@ -29,7 +57,7 @@
       </div>
 
       <div class="caja-busqueda" id="cajaBusqueda" hidden>
-        <input type="search" id="inputBusqueda" placeholder="Buscar proyecto o subproyecto" aria-label="Buscar proyecto o subproyecto" autocomplete="off">
+        <input type="search" id="inputBusqueda" placeholder="Buscar proyecto, subproyecto o chat" aria-label="Buscar" autocomplete="off">
       </div>
 
       <button type="button" class="btn-nuevo-proyecto" id="btnNuevoProyecto">
@@ -38,14 +66,34 @@
       </button>
 
       <nav class="lista-proyectos" id="listaProyectos"></nav>
+
+      <div class="barra-pie">
+        <div class="sys-mini" id="sysMini" title="Estado del sistema local">
+          <span class="sys-dot"></span>
+          <span id="sysMiniText">Sistema: cargando...</span>
+        </div>
+        <div class="pie-acciones">
+          <button type="button" class="btn-icono" id="btnTema" title="Cambiar tema claro/oscuro" aria-label="Cambiar tema" data-icon="moon"></button>
+          <button type="button" class="btn-icono" id="btnAgenteInfo" title="Sandbox y auditoría del agente" aria-label="Agente y seguridad" data-icon="shield"></button>
+          <button type="button" class="btn-icono" id="btnLogout" title="Cerrar sesión" aria-label="Cerrar sesión" data-icon="logout"></button>
+        </div>
+      </div>
     </aside>
 
     <!-- ============ ZONA PRINCIPAL ============ -->
     <main class="principal">
-
       <header class="cabecera">
-        <button type="button" class="btn-icono" id="btnMostrar" title="Mostrar barra lateral" aria-label="Mostrar barra lateral" data-icon="panelLeft"></button>
-        <div class="ruta" id="rutaActual"></div>
+        <div class="cabecera-izq">
+          <button type="button" class="btn-icono" id="btnMostrar" title="Mostrar barra lateral" aria-label="Mostrar barra lateral" data-icon="panelLeft"></button>
+          <div class="ruta" id="rutaActual"></div>
+        </div>
+        <div class="cabecera-der">
+          <button type="button" class="pill-estado" id="btnModelosDrawer" title="Ver modelos gratuitos cargados">
+            <span class="estado-punto" id="estadoPunto"></span>
+            <span id="etiquetaPool">Modelos gratis...</span>
+          </button>
+          <button type="button" class="btn-icono" id="btnNuevoChat" title="Nueva conversación en este subproyecto" aria-label="Nueva conversación" data-icon="plus"></button>
+        </div>
       </header>
 
       <section class="zona-chat" id="zonaChat">
@@ -54,28 +102,42 @@
 
       <div class="compositor-fondo">
         <form class="compositor" id="formulario" autocomplete="off">
-
           <div class="adjuntos" id="adjuntos"></div>
 
-          <textarea id="texto" rows="1" placeholder="Escribe tu pregunta a Kikos AI" aria-label="Escribe tu pregunta"></textarea>
+          <textarea id="texto" rows="1" placeholder="Pregunta a Kikos AI o pídele que inspeccione tu proyecto..." aria-label="Escribe tu pregunta"></textarea>
 
           <div class="compositor-fila">
             <div class="compositor-izq">
-              <button type="button" class="btn-icono" id="btnAdjuntar" title="Adjuntar archivos" aria-label="Adjuntar archivos" data-icon="paperclip"></button>
+              <button type="button" class="btn-icono" id="btnAdjuntar" title="Adjuntar archivos o imágenes" aria-label="Adjuntar archivos" data-icon="paperclip"></button>
               <input type="file" id="inputArchivos" multiple hidden>
 
               <div class="selector-modelo">
-                <button type="button" class="btn-modelo" id="btnModelo" aria-haspopup="listbox" aria-expanded="false" title="Elegir modelo">
-                  <span id="iconoModelo"></span>
-                  <span id="etiquetaModelo">Rápido</span>
+                <button type="button" class="btn-modelo" id="btnModo" aria-haspopup="listbox" aria-expanded="false" title="Elegir modo">
+                  <span id="iconoModo"></span>
+                  <span id="etiquetaModo">Pensativo</span>
                   <span data-icon="chevronDown" data-size="14"></span>
                 </button>
-                <div class="menu-modelo" id="menuModelo" role="listbox" aria-label="Modelo" hidden></div>
+                <div class="menu-modelo" id="menuModo" role="listbox" aria-label="Modo" hidden></div>
               </div>
+
+              <div class="selector-modelo">
+                <button type="button" class="btn-modelo btn-modelo-sec" id="btnModeloExacto" aria-haspopup="listbox" aria-expanded="false" title="Elegir modelo gratuito">
+                  <span data-icon="cpu" data-size="15"></span>
+                  <span id="etiquetaModeloExacto">Auto (Gratis)</span>
+                  <span data-icon="chevronDown" data-size="14"></span>
+                </button>
+                <div class="menu-modelo menu-modelo-ancho" id="menuModeloExacto" role="listbox" aria-label="Modelo" hidden></div>
+              </div>
+
+              <button type="button" class="btn-agente" id="btnToggleAgente" aria-pressed="false" title="Activa el agente para leer código, git y sistema (escrituras y comandos siempre piden tu permiso)">
+                <span data-icon="terminal" data-size="15"></span>
+                <span>Agente</span>
+              </button>
             </div>
 
             <div class="compositor-der">
-              <button type="button" class="btn-icono" id="btnMicrofono" title="Dictar con el micrófono" aria-label="Dictar con el micrófono" aria-pressed="false" data-icon="mic"></button>
+              <button type="button" class="btn-icono" id="btnMicrofono" title="Dictar con el micrófono" aria-label="Dictar" aria-pressed="false" data-icon="mic"></button>
+              <button type="button" class="btn-enviar btn-detener" id="btnDetener" title="Detener respuesta" aria-label="Detener" data-icon="square" hidden></button>
               <button type="submit" class="btn-enviar" id="btnEnviar" title="Enviar" aria-label="Enviar" data-icon="arrowUp" disabled></button>
             </div>
           </div>
@@ -84,14 +146,14 @@
     </main>
   </div>
 
-  <!-- ============ VENTANA EMERGENTE (crear, editar, eliminar) ============ -->
+  <!-- ============ MODAL CRUD ============ -->
   <div class="modal-fondo" id="modalFondo" hidden>
     <form class="modal" id="modalForm" role="dialog" aria-modal="true" aria-labelledby="modalTitulo">
       <h2 id="modalTitulo"></h2>
       <p class="modal-texto" id="modalTexto"></p>
       <div class="modal-campo" id="modalCampo">
         <label for="modalInput" id="modalEtiqueta"></label>
-        <input type="text" id="modalInput" maxlength="40" autocomplete="off">
+        <input type="text" id="modalInput" maxlength="60" autocomplete="off">
         <p class="modal-error" id="modalError" role="alert"></p>
       </div>
       <div class="modal-botones">
@@ -101,9 +163,22 @@
     </form>
   </div>
 
-  <!-- Aviso pequeño que aparece abajo -->
+  <!-- ============ MODAL MODELOS GRATUITOS / AGENTE & SEGURIDAD ============ -->
+  <div class="modal-fondo" id="panelFondo" hidden>
+    <div class="modal modal-grande" role="dialog" aria-modal="true" aria-labelledby="panelTitulo">
+      <div class="panel-cabecera">
+        <h2 id="panelTitulo">Modelos gratuitos</h2>
+        <div class="panel-acciones">
+          <button type="button" class="btn btn-secundario btn-sm" id="panelRefresh" hidden>Actualizar</button>
+          <button type="button" class="btn-icono" id="panelCerrar" aria-label="Cerrar" data-icon="x"></button>
+        </div>
+      </div>
+      <div class="panel-contenido" id="panelContenido"></div>
+    </div>
+  </div>
+
   <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
 
-  <script src="app.js"></script>
+  <script src="/app.js"></script>
 </body>
 </html>
